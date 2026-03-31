@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Library Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Playfair Display', 'serif'],
+                        body: ['DM Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        ink: {
+                            50:  '#f5f3ef',
+                            100: '#e8e4dc',
+                            200: '#d0c9ba',
+                            300: '#b2a891',
+                            400: '#93876a',
+                            500: '#7a6e55',
+                            600: '#635847',
+                            700: '#4e453a',
+                            800: '#3a3430',
+                            900: '#26211d',
+                            950: '#161310',
+                        },
+                        gold: {
+                            300: '#f0d080',
+                            400: '#e8bc4a',
+                            500: '#d4a017',
+                            600: '#b8880e',
+                        },
+                        sage: {
+                            400: '#8aab8c',
+                            500: '#6a9470',
+                            600: '#527558',
+                        },
+                        crimson: {
+                            400: '#d96464',
+                            500: '#c44040',
+                            600: '#a83030',
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 4px 24px -4px rgba(38,33,29,0.14), 0 1px 4px rgba(38,33,29,0.08)',
+                        'card-hover': '0 12px 40px -8px rgba(38,33,29,0.22), 0 2px 8px rgba(38,33,29,0.1)',
+                        'inset-top': 'inset 0 2px 0 0 rgba(240,208,128,0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'DM Sans', sans-serif; }
+        .font-display { font-family: 'Playfair Display', serif; }
+
+        /* Noise texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.5;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #e8e4dc; }
+        ::-webkit-scrollbar-thumb { background: #b2a891; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #7a6e55; }
+
+        /* Center table content */
+        table th, table td {
+            text-align: center;
+        }
+
+        /* Table row hover */
+        tbody tr { transition: background 0.15s ease; }
+        tbody tr:hover { background: rgba(212,160,23,0.06); }
+
+        /* Animated underline for nav */
+        .nav-link { position: relative; }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px; left: 0; right: 0;
+            height: 1.5px;
+            background: #d4a017;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.25s ease;
+        }
+        .nav-link:hover::after { transform: scaleX(1); }
+
+        /* Hero diagonal separator */
+        .hero-clip {
+            clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
+        }
+
+        /* Card reveal animation */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.5s ease both; }
+        .fade-up-1 { animation-delay: 0.05s; }
+        .fade-up-2 { animation-delay: 0.12s; }
+        .fade-up-3 { animation-delay: 0.20s; }
+        .fade-up-4 { animation-delay: 0.28s; }
+        .fade-up-5 { animation-delay: 0.36s; }
+
+        /* Status badge pulse */
+        @keyframes pulse-ring {
+            0%   { box-shadow: 0 0 0 0 rgba(106,148,112,0.5); }
+            70%  { box-shadow: 0 0 0 6px rgba(106,148,112,0); }
+            100% { box-shadow: 0 0 0 0 rgba(106,148,112,0); }
+        }
+        .pulse-dot { animation: pulse-ring 2.4s infinite; }
+
+        /* Input focus ring */
+        input:focus { outline: none; }
+        .form-input:focus { border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,0.18); }
+
+        /* Button press */
+        button:active { transform: scale(0.97); }
+
+        /* Divider rule */
+        .rule { border: none; border-top: 1px solid #d0c9ba; margin: 0; }
+
+        /* Sticky header bar */
+        #stickyBar {
+            transition: box-shadow 0.3s ease, background 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-ink-50 text-ink-900 min-h-screen">
+
+    <!-- ═══════════════ TOP BAR ═══════════════ -->
+    <div id="stickyBar" class="sticky top-0 z-50 bg-ink-950/95 backdrop-blur border-b border-ink-800">
+        <div class="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <svg class="w-6 h-6 text-gold-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                </svg>
+                <span class="font-display text-white text-lg leading-none tracking-wide">Bibliotheca</span>
+                <span class="hidden sm:inline text-ink-400 text-xs font-body ml-1 tracking-widest uppercase">Library Dashboard</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-sage-500 pulse-dot"></span>
+                    <span class="text-ink-300 text-sm hidden sm:inline">Logged in as&nbsp;<strong class="text-gold-400 font-medium" id="accountName">Library Manager</strong></span>
+                </div>
+                <button id="logoutButton"
+                    class="text-xs font-medium tracking-wide text-ink-200 border border-ink-600 hover:border-gold-500 hover:text-gold-400 px-3 py-1.5 rounded transition-all duration-200">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ HERO ═══════════════ -->
+    <header class="relative bg-ink-950 overflow-hidden hero-clip pb-16">
+        <!-- Decorative background lines -->
+        <div class="absolute inset-0 opacity-10" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 39px, #d4a017 39px, #d4a017 40px), repeating-linear-gradient(90deg, transparent, transparent 39px, #d4a017 39px, #d4a017 40px);"></div>
+
+        <div class="relative max-w-7xl mx-auto px-6 pt-16 pb-4 flex flex-col lg:flex-row items-center gap-10">
+            <div class="flex-1 fade-up fade-up-1">
+                <p class="text-gold-400 tracking-[0.25em] uppercase text-xs font-medium mb-4">Library Management System</p>
+                <h1 class="font-display text-white text-4xl lg:text-5xl leading-tight mb-4">
+                    Manage books,<br/>issue loans &amp;<br/>track availability.
+                </h1>
+                <p class="text-ink-300 text-base max-w-md mb-8 leading-relaxed">
+                    A full-featured library interface — fast issue/return flow, live catalog, and complete issue history at your fingertips.
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <span class="bg-ink-800 text-gold-300 text-xs font-medium px-3 py-1.5 rounded-full border border-ink-700">⚡ Fast issue / return</span>
+                    <span class="bg-ink-800 text-gold-300 text-xs font-medium px-3 py-1.5 rounded-full border border-ink-700">📚 Live book catalog</span>
+                    <span class="bg-ink-800 text-gold-300 text-xs font-medium px-3 py-1.5 rounded-full border border-ink-700">🕓 Full issue history</span>
+                </div>
+            </div>
+            <div class="flex-shrink-0 fade-up fade-up-2 hidden lg:block">
+                <div class="relative w-72 h-52 rounded-xl overflow-hidden ring-1 ring-gold-500/30 shadow-2xl">
+                    <img src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=80"
+                         alt="Library books" class="w-full h-full object-cover opacity-80" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-ink-950/70 to-transparent"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══════════════ STAT PILLS ═══════════════ -->
+    <div class="max-w-7xl mx-auto px-6 -mt-6 z-10 relative fade-up fade-up-3">
+        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+            <div class="bg-white rounded-xl px-5 py-4 shadow-card border border-ink-100 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-ink-100 flex items-center justify-center text-ink-600 text-base">📦</div>
+                <div>
+                    <p class="text-xs text-ink-400 font-medium uppercase tracking-wide">Total Books</p>
+                    <p class="text-2xl font-display font-semibold text-ink-900" id="totalBooks">0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl px-5 py-4 shadow-card border border-ink-100 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-sage-400/20 flex items-center justify-center text-base">✅</div>
+                <div>
+                    <p class="text-xs text-ink-400 font-medium uppercase tracking-wide">Available</p>
+                    <p class="text-2xl font-display font-semibold text-sage-600" id="availableCount">0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl px-5 py-4 shadow-card border border-ink-100 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-crimson-500/15 flex items-center justify-center text-base">🔖</div>
+                <div>
+                    <p class="text-xs text-ink-400 font-medium uppercase tracking-wide">Issued</p>
+                    <p class="text-2xl font-display font-semibold text-crimson-500" id="issuedCount">0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+    <main class="max-w-7xl mx-auto px-6 py-10 space-y-8">
+
+        <!-- Forms Row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 fade-up fade-up-4">
+
+            <!-- Add Book -->
+            <div class="bg-white rounded-2xl shadow-card border border-ink-100 overflow-hidden">
+                <div class="px-6 pt-6 pb-4 border-b border-ink-100 flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-gold-400/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-gold-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </div>
+                    <h2 class="font-display text-xl text-ink-900">Add a new book</h2>
+                </div>
+                <form id="addBookForm" class="px-6 py-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-500 uppercase tracking-wider mb-1.5">Title</label>
+                        <input type="text" id="title" placeholder="e.g. The Great Gatsby"
+                            class="form-input w-full bg-ink-50 border border-ink-200 rounded-lg px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-300 transition-all duration-200" required />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-500 uppercase tracking-wider mb-1.5">Author</label>
+                        <input type="text" id="author" placeholder="e.g. F. Scott Fitzgerald"
+                            class="form-input w-full bg-ink-50 border border-ink-200 rounded-lg px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-300 transition-all duration-200" required />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-500 uppercase tracking-wider mb-1.5">Quantity</label>
+                        <input type="number" id="quantity" placeholder="1" min="1" value="1"
+                            class="form-input w-full bg-ink-50 border border-ink-200 rounded-lg px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-300 transition-all duration-200" required />
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-ink-900 hover:bg-ink-800 active:bg-ink-950 text-white text-sm font-semibold rounded-lg px-4 py-2.5 transition-all duration-200 shadow-sm mt-1">
+                        Add Book
+                    </button>
+                </form>
+            </div>
+
+            <!-- Issue / Return -->
+            <div class="bg-white rounded-2xl shadow-card border border-ink-100 overflow-hidden">
+                <div class="px-6 pt-6 pb-4 border-b border-ink-100 flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-sage-400/20 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-sage-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                        </svg>
+                    </div>
+                    <h2 class="font-display text-xl text-ink-900">Issue or Return</h2>
+                </div>
+                <form id="issueForm" class="px-6 py-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-500 uppercase tracking-wider mb-1.5">Book ID</label>
+                        <input type="number" id="book_id" placeholder="e.g. 42"
+                            class="form-input w-full bg-ink-50 border border-ink-200 rounded-lg px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-300 transition-all duration-200" required />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-500 uppercase tracking-wider mb-1.5">Student Name</label>
+                        <input type="text" id="student_name" placeholder="e.g. Priya Sharma"
+                            class="form-input w-full bg-ink-50 border border-ink-200 rounded-lg px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-300 transition-all duration-200" required />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-500 uppercase tracking-wider mb-1.5">Phone Number</label>
+                        <input type="text" id="phone_number" placeholder="e.g. +91 98765 43210"
+                            class="form-input w-full bg-ink-50 border border-ink-200 rounded-lg px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-300 transition-all duration-200" required />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mt-1">
+                        <button type="button" id="issueButton"
+                            class="bg-sage-500 hover:bg-sage-600 active:bg-sage-600 text-white text-sm font-semibold rounded-lg px-4 py-2.5 transition-all duration-200 shadow-sm">
+                            Issue Book
+                        </button>
+                        <button type="button" id="returnButton"
+                            class="bg-white hover:bg-ink-50 text-ink-700 text-sm font-semibold rounded-lg px-4 py-2.5 border border-ink-200 hover:border-ink-400 transition-all duration-200">
+                            Return Book
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Status Banner -->
+        <div id="statusBanner" class="fade-up fade-up-5 bg-white border border-ink-100 rounded-2xl shadow-card px-6 py-4 flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-gold-400/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <svg class="w-3.5 h-3.5 text-gold-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                </svg>
+            </div>
+            <p id="statusMessage" class="text-sm text-ink-600 leading-relaxed">Load the book list to see the latest availability.</p>
+        </div>
+
+        <!-- Book Catalog -->
+        <div class="bg-white rounded-2xl shadow-card border border-ink-100 overflow-hidden fade-up fade-up-5">
+            <div class="px-6 py-4 border-b border-ink-100 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-ink-100 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-ink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776"/>
+                        </svg>
+                    </div>
+                    <h2 class="font-display text-xl text-ink-900">Book Catalog</h2>
+                </div>
+                <button id="refreshButton"
+                    class="flex items-center gap-1.5 text-xs font-semibold text-ink-500 hover:text-ink-900 border border-ink-200 hover:border-ink-400 px-3 py-1.5 rounded-lg transition-all duration-200">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    Refresh
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-ink-50 border-b border-ink-100">
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider w-10">Book ID</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Title</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Author</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Available</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Status</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookTable" class="divide-y divide-ink-50">
+                        <!-- Placeholder rows -->
+                        <tr>
+                            <td colspan="7" class="px-5 py-10 text-center text-ink-300 text-sm">
+                                <div class="flex flex-col items-center gap-2">
+                                    <svg class="w-10 h-10 text-ink-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                                    </svg>
+                                    <span>No books loaded. Click <strong>Refresh</strong> to load the catalog.</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="bg-white rounded-2xl shadow-card border border-ink-100 overflow-hidden fade-up fade-up-5">
+            <div class="px-6 py-4 border-b border-ink-100 flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-ink-100 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-ink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h2 class="font-display text-xl text-ink-900">Issue / Return History</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-ink-50 border-b border-ink-100">
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Record</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Book ID</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Book</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Student</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Phone</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Issued At</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Returned At</th>
+                            <th class="text-center px-5 py-3 text-xs font-semibold text-ink-400 uppercase tracking-wider">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTable" class="divide-y divide-ink-50">
+                        <tr>
+                            <td colspan="8" class="px-5 py-10 text-center text-ink-300 text-sm">
+                                <div class="flex flex-col items-center gap-2">
+                                    <svg class="w-10 h-10 text-ink-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <span>No history records found.</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center pb-6 text-xs text-ink-300 font-body tracking-wide">
+            Bibliotheca Library Dashboard &nbsp;·&nbsp; Built on Node.js, Express &amp; SQL Server
+        </footer>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
